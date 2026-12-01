@@ -33,11 +33,6 @@
 
 .todo-panel-delete {
   color: var(--text-muted);
-  opacity: 0;
-}
-
-.todo-panel-item:hover .todo-panel-delete {
-  opacity: 1;
 }
 
 .todo-panel-handle {

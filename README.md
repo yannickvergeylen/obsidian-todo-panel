@@ -31,7 +31,7 @@ Open the panel from the ribbon checkbox icon, or run **Open todo panel** from th
 | Add | Type in the input at the top and press Enter |
 | Edit | Click the todo text, then Enter to save or Esc to cancel |
 | Check | Tick the checkbox |
-| Delete | Click the × that appears on hover (the line is removed from its file) |
+| Delete | Click the × at the end of the row (the line is removed from its file) |
 | Reorder | Drag the `⋮⋮` handle and drop above or below another todo |
 | Move to a group | Drag the handle onto another group's header (end of the group) or onto one of its todos |
 | Tag | Type `@tag` in the add box or while editing a todo (when Tags feature setting is on) |
