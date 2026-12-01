@@ -1,5 +1,7 @@
 import { AbstractInputSuggest, App, TFile } from "obsidian";
 
+const MAX_SUGGESTIONS = 20;
+
 /** Suggests the vault's markdown files for a text input. */
 export class FileSuggest extends AbstractInputSuggest<TFile> {
   constructor(app: App, inputEl: HTMLInputElement, private onPick: (file: TFile) => void) {
@@ -8,10 +10,14 @@ export class FileSuggest extends AbstractInputSuggest<TFile> {
 
   getSuggestions(query: string) {
     const q = query.toLowerCase();
-    return this.app.vault
-      .getMarkdownFiles()
-      .filter((f) => f.path.toLowerCase().includes(q))
-      .slice(0, 20);
+    const found: TFile[] = [];
+    // Stops at the limit instead of testing every file of a large vault on each keystroke.
+    for (const file of this.app.vault.getMarkdownFiles()) {
+      if (!file.path.toLowerCase().includes(q)) continue;
+      found.push(file);
+      if (found.length === MAX_SUGGESTIONS) break;
+    }
+    return found;
   }
 
   renderSuggestion(file: TFile, el: HTMLElement) {

@@ -5,12 +5,20 @@ import { groupName } from "./groups";
 import { TAG_MARKER, defaultTagColor } from "./tags";
 
 export class TodoSettingTab extends PluginSettingTab {
+  /** Id of the latest `display()`; the async tag list drops its result if a newer one started. */
+  private displayId = 0;
+
+  /** Pickers and text fields report every step; a save rebuilds the store and redraws the panels, so wait until they settle. */
+  private saveSettled = debounce(() => this.plugin.saveSettings(), 300, true);
+
   constructor(app: App, private plugin: TodoPanelPlugin) {
     super(app, plugin);
   }
 
-  /** Id of the latest `display()`; the async tag list drops its result if a newer one started. */
-  private displayId = 0;
+  /** Saves an alias or color still waiting for its debounce, so closing the settings right away keeps it. */
+  hide() {
+    void this.saveSettled.run();
+  }
 
   display() {
     const { containerEl } = this;
@@ -34,7 +42,7 @@ export class TodoSettingTab extends PluginSettingTab {
 
     new Setting(containerEl)
       .setName("Settings button")
-      .setDesc("Show a gear button next to the add box that opens these settings.")
+      .setDesc("Show a gear button at the top that opens these settings.")
       .addToggle((toggle) =>
         toggle.setValue(settings.showSettingsButton).onChange(async (value) => {
           settings.showSettingsButton = value;
@@ -79,8 +87,6 @@ export class TodoSettingTab extends PluginSettingTab {
       return;
     }
 
-    // The picker reports every step of a drag; save once it settles.
-    const saveSettled = debounce(() => this.plugin.saveSettings(), 300, true);
     const dark = containerEl.doc.body.hasClass("theme-dark");
     for (const [key, { name, count }] of [...tags].sort(([a], [b]) => a.localeCompare(b))) {
       let reset: ExtraButtonComponent;
@@ -93,7 +99,7 @@ export class TodoSettingTab extends PluginSettingTab {
           picker.setValue(settings.tagColors[key] ?? defaultTagColor(name, dark)).onChange((value) => {
             settings.tagColors[key] = value;
             reset.setDisabled(false);
-            saveSettled();
+            this.saveSettled();
           })
         )
         .addExtraButton((button) => {
@@ -136,9 +142,9 @@ export class TodoSettingTab extends PluginSettingTab {
           text
             .setPlaceholder("Alias")
             .setValue(group.alias ?? "")
-            .onChange(async (value) => {
+            .onChange((value) => {
               group.alias = value.trim() || undefined;
-              await this.plugin.saveSettings();
+              this.saveSettled();
             })
         )
         .addExtraButton((b) =>
