@@ -1,29 +1,36 @@
-.todo-panel-add-row {
+.todo-panel-toolbar {
   display: flex;
+  justify-content: flex-end;
   gap: var(--size-4-2);
-  margin-bottom: var(--size-4-2);
 }
 
 .todo-panel-add {
-  flex: 1;
-  min-width: 0;
-}
-
-.todo-panel-add-group {
-  max-width: 40%;
+  color: var(--text-muted);
 }
 
 .todo-panel-item {
   display: flex;
   align-items: center;
   gap: var(--size-4-2);
-  padding: var(--size-2-2) 0;
+  padding: var(--size-2-2) 0 var(--size-2-2) var(--size-4-2);
 }
 
 .todo-panel-text {
   flex: 1;
   min-width: 0;
   word-break: break-word;
+  /* Transparent until focused, so the row doesn't shift. */
+  border-bottom: 1px solid transparent;
+  outline: none;
+}
+
+/* The row being edited: an accent bar on its left, and an underline below its text. */
+.todo-panel-item:has(.todo-panel-text:focus) {
+  box-shadow: inset 3px 0 0 var(--interactive-accent);
+}
+
+.todo-panel-text:focus {
+  border-bottom-color: var(--interactive-accent);
 }
 
 .todo-panel-item.is-done .todo-panel-text {
@@ -127,4 +134,19 @@
 
 .todo-panel-group.is-collapsed .todo-panel-group-body {
   display: none;
+}
+
+/* A new todo being typed: only in the panel until it is saved. */
+.todo-panel-item.is-draft .todo-panel-handle {
+  visibility: hidden;
+}
+
+.todo-panel-item.is-draft .todo-panel-text:empty::before {
+  content: attr(data-placeholder);
+  color: var(--text-faint);
+}
+
+/* A discarded draft keeps its space until the redraw, so a click on a row below it isn't lost. */
+.todo-panel-item.is-discarded {
+  visibility: hidden;
 }

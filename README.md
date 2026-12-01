@@ -28,13 +28,14 @@ Open the panel from the ribbon checkbox icon, or run **Open todo panel** from th
 
 | Action | How |
 | --- | --- |
-| Add | Type in the input at the top and press Enter |
-| Edit | Click the todo text, then Enter to save or Esc to cancel |
+| Add | Click the + on a group's header (or at the top when there is one group), type, and press Enter |
+| Edit | Click the todo text, then Enter to save and open a new empty todo right below it, or Esc to cancel |
+| New todo (below) | The empty row only exists in the panel: it is written to the file when you press Enter or leave it with text in it. Esc, leaving it empty or its × discard it without touching the file. If saving fails, the new todo stays open with what you typed |
 | Check | Tick the checkbox |
 | Delete | Click the × at the end of the row (the line is removed from its file) |
 | Reorder | Drag the `⋮⋮` handle and drop above or below another todo |
 | Move to a group | Drag the handle onto another group's header (end of the group) or onto one of its todos |
-| Tag | Type `@tag` in the add box or while editing a todo (when Tags feature setting is on) |
+| Tag | Type `@tag` in a new todo or while editing one (when Tags feature setting is on) |
 
 ## Todo format
 
@@ -55,13 +56,13 @@ Each group is a markdown file in your vault. Its `- [ ]` lines are the todos, an
 
 Any `- [ ]` or `* [ ]` line counts as a todo, including indented sub-tasks and lines inside code blocks. Files with Windows (CRLF) line endings work too.
 
-With more than one group the panel shows a collapsible header per group (the order can be changed in settings) and a group picker next to the add box. With a single group it shows a plain list. Clicking a header collapses or expands the group, and the panel remembers that across restarts: the state is saved in the plugin settings (not in your files), so it syncs wherever the settings do.
+With more than one group the panel shows a collapsible header per group (the order can be changed in settings) and a + button to add a todo to it. With a single group it shows a plain list with a + at the top. Clicking a header collapses or expands the group, and the panel remembers that across restarts: the state is saved in the plugin settings (not in your files), so it syncs wherever the settings do.
 
 On first run the plugin sets up the first group for you: `todo.md` in the root of your vault, or `todo 2.md`, `todo 3.md`, ... if the name is taken (ignoring case), so it never clashes with an existing note. The name is saved in the settings, so it stays put once chosen. The file itself is only created when you add your first todo, so nothing is added to your vault before you use the plugin. Add more groups in settings by picking an existing markdown file or typing a new path. A group shows its file name unless you give it an alias. Removing a group only removes it from the list; the file stays. Renaming or moving a group file, or a folder holding it, in Obsidian updates the group.
 
 ## Tags
 
-An optional setting. When on, todos can carry any number of `@tags`, shown as colored labels. Typing `@` in the add box suggests existing tags. While editing a todo its tags appear as `@tag` text after the title.
+An optional setting. When on, todos can carry any number of `@tags`, shown as colored labels. While editing a todo its tags appear as `@tag` text after the title.
 
 They are deliberately not Obsidian's `#tags`: they don't show up in the tag pane, search or graph, so todo tags can't clutter your note tags. A `#word` in a todo is just text, and `#tags` in existing lines are not converted. With Tags off, `@tags` in the file are left as they are and shown as part of the title.
 
@@ -77,7 +78,7 @@ A tag whose color you set but that no todo uses any more stays in the list, mark
 | --- | --- |
 | Tags | Allow `@tags` on todos |
 | Tag colors | A color per tag found in your files (shown when Tags is on) |
-| Settings button | Show a gear button next to the add box that opens these settings (off by default; handy while developing) |
+| Settings button | Show a gear button at the top that opens these settings (off by default; handy while developing) |
 | Groups | Group files with optional alias, order and removal, plus add |
 
 Settings from earlier versions are upgraded on load: a single todo file becomes the first group, and group paths are normalised. The removed Base storage mode is ignored; todo notes it created stay in your vault untouched but are no longer shown.
@@ -102,6 +103,7 @@ Then copy or symlink `manifest.json`, `main.js` and `styles.css` into `<vault>/.
 ```bash
 npm run dev     # rebuild on save
 npm run build   # type-check and produce main.js
+npm test        # unit tests (tags, markdown store against an in-memory vault, settings upgrade, line lookup, pointer guard)
 ```
 
 Source is in `src/` (`main.ts` is the plugin entry). With the files symlinked into your vault, reload Obsidian (Cmd/Ctrl+P → "Reload app without saving") to pick up a rebuild.

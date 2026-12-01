@@ -1,5 +1,8 @@
 export const VIEW_TYPE = "todo-panel";
 
+/** The error when a write finds its todo's line changed; the panel redraws from the files after it. */
+export const STALE = "That todo changed in its file; the list was refreshed, try again.";
+
 /** A group is a markdown file holding its todos as checkbox lines. */
 export interface TodoGroup {
   path: string;
@@ -16,7 +19,7 @@ export interface TodoSettings {
   tags: boolean;
   /** Chosen tag colors as `#rrggbb`, keyed by lowercase tag; other tags get a color derived from their name. */
   tagColors: Record<string, string>;
-  /** Whether the panel shows a button next to the add box that opens these settings. */
+  /** Whether the panel shows a button at the top that opens these settings. */
   showSettingsButton: boolean;
 }
 
@@ -31,12 +34,23 @@ export interface Todo {
   raw: string;
 }
 
+/** Enough of a todo to find its line: where it was listed and what it said. */
+export type TodoRef = Pick<Todo, "id" | "raw" | "group">;
+
 export interface TodoStore {
   list(): Promise<Todo[]>;
-  /** Adds to `group` (a group file path); the first group when omitted. */
-  add(title: string, tags: string[], group?: string): Promise<void>;
-  /** Changes the given fields in one write. */
-  update(todo: Todo, changes: { title?: string; tags?: string[] }): Promise<void>;
+  /**
+   * Adds to `group` (a group file path; the first group when omitted), right below `after` (found again by
+   * its text when its line moved) or at the end when that is gone. Resolves to the new todo's line.
+   */
+  add(title: string, tags: string[], group?: string, after?: TodoRef): Promise<TodoRef>;
+  /**
+   * The todo as it is now: its line may have moved since it was listed (other todos added or removed
+   * above), so it is found again by its text, nearest line first. Null when it is gone or changed.
+   */
+  refresh(todo: Todo): Promise<Todo | null>;
+  /** Changes the given fields in one write; resolves to the todo's new line text (its new `raw`). */
+  update(todo: Todo, changes: { title?: string; tags?: string[] }): Promise<string>;
   setDone(todo: Todo, done: boolean): Promise<void>;
   remove(todo: Todo): Promise<void>;
   /** Persists a new order; `todos` lists every todo in display order. */
