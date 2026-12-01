@@ -2,20 +2,11 @@ import { Plugin, normalizePath } from "obsidian";
 import { MarkdownStore } from "./MarkdownStore";
 import { TodoSettingTab } from "./TodoSettingTab";
 import { TodoView } from "./TodoView";
-import { defaultGroupPath } from "./groups";
+import { ExistingFileModal } from "./ExistingFileModal";
+import { DEFAULT_GROUP_PATH, defaultGroupPath } from "./groups";
+import { readSettings } from "./settings";
 import { VIEW_TYPE } from "./types";
-import type { TodoGroup, TodoSettings, TodoStore } from "./types";
-
-/** What `data.json` may contain, including fields of older versions; nothing in it is trusted. */
-interface StoredData {
-  groups?: unknown;
-  tags?: unknown;
-  tagColors?: unknown;
-  showSettingsButton?: unknown;
-  /** Older versions: a single todo file, and a mode that could be "tags". */
-  markdownFile?: unknown;
-  organize?: unknown;
-}
+import type { TodoSettings, TodoStore } from "./types";
 
 export default class TodoPanelPlugin extends Plugin {
   settings!: TodoSettings;
@@ -54,51 +45,24 @@ export default class TodoPanelPlugin extends Plugin {
     );
   }
 
-  /** Loads settings, upgrading older versions (single `markdownFile`, `organize`, Base `mode`). */
   private async loadSettings() {
-    const data = ((await this.loadData()) ?? {}) as StoredData;
-    const hasGroups = Array.isArray(data.groups);
-    const stored: unknown[] = hasGroups
-      ? (data.groups as unknown[])
-      : typeof data.markdownFile === "string"
-        ? [{ path: data.markdownFile }]
-        : [];
+    const { settings, changed, addedDefault } = readSettings(await this.loadData(), () => defaultGroupPath(this.app));
+    this.settings = settings;
+    // Persist upgrades and the default group, so its name stays put once its file exists.
+    if (changed) await this.saveData(settings);
+    if (addedDefault) this.app.workspace.onLayoutReady(() => this.offerExistingFile(settings.groups[0].path));
+  }
 
-    const groups: TodoGroup[] = [];
-    for (const entry of stored) {
-      if (typeof entry !== "object" || entry === null) continue;
-      const { path: rawPath, alias, collapsed } = entry as Partial<Record<keyof TodoGroup, unknown>>;
-      if (typeof rawPath !== "string" || !rawPath.trim()) continue;
-      const path = normalizePath(rawPath);
-      // Duplicate paths would give duplicate todo ids.
-      if (groups.some((g) => g.path === path)) continue;
-      groups.push({
-        path,
-        alias: typeof alias === "string" ? alias : undefined,
-        collapsed: collapsed === true ? true : undefined,
-      });
-    }
-    // Groups are always on: make sure there is a first one.
-    const addedDefault = !groups.length;
-    // Only the name is chosen here; the file is created when the first todo is added.
-    if (addedDefault) groups.push({ path: defaultGroupPath(this.app) });
-
-    // No prototype, so tags named like `constructor` or `__proto__` are ordinary keys.
-    const tagColors: Record<string, string> = Object.create(null) as Record<string, string>;
-    if (typeof data.tagColors === "object" && data.tagColors !== null) {
-      for (const [tag, color] of Object.entries(data.tagColors)) {
-        if (typeof color === "string" && /^#[0-9a-f]{6}$/i.test(color)) tagColors[tag.toLowerCase()] = color;
-      }
-    }
-
-    this.settings = {
-      tags: typeof data.tags === "boolean" ? data.tags : data.organize === "tags",
-      tagColors,
-      showSettingsButton: data.showSettingsButton === true,
-      groups,
-    };
-    // Persist the default so its name stays put once its file exists.
-    if (!hasGroups || addedDefault || groups.length !== stored.length) await this.saveData(this.settings);
+  /** On first run, when `todo.md` exists and the default group had to take another name: offers to use that note instead. */
+  private offerExistingFile(newPath: string) {
+    const existing = this.app.vault.getFiles().find((f) => f.path.toLowerCase() === DEFAULT_GROUP_PATH);
+    if (!existing || existing.path.toLowerCase() === newPath.toLowerCase()) return;
+    new ExistingFileModal(this.app, existing.path, newPath, () => {
+      const group = this.settings.groups.find((g) => g.path === newPath);
+      if (!group) return;
+      group.path = existing.path;
+      void this.saveSettings();
+    }).open();
   }
 
   /** Opens Obsidian's settings on this plugin's tab (`app.setting` is not in the public typings). */
